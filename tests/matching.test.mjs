@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+// Independent reference model of the SQL feasibility invariant.
+function feasible(d,s){let n=s.reduce((a,b)=>a+b,0);return d.reduce((a,b)=>a+b,0)===n&&d.every((x,i)=>x>=0&&x+s[i]<=n)}
+function brute(d,s){let i=d.findIndex(x=>x>0);if(i<0)return s.every(x=>x===0);for(let j=0;j<s.length;j++)if(i!==j&&s[j]>0){let a=[...d],b=[...s];a[i]--;b[j]--;if(brute(a,b))return true}return false}
+test('balanced families',()=>assert.equal(feasible([2,2,2],[2,2,2]),true));test('oversized family',()=>assert.equal(feasible([4,1,2],[4,1,2]),false));test('last family stranded',()=>assert.equal(feasible([0,0,2],[0,0,2]),false));test('empty completed draw',()=>assert.equal(feasible([0,0],[0,0]),true));test('exhaustive small states agree with independent matching',()=>{for(let a=0;a<27;a++)for(let b=0;b<27;b++){let d=[a%3,Math.floor(a/3)%3,Math.floor(a/9)],s=[b%3,Math.floor(b/3)%3,Math.floor(b/9)];assert.equal(feasible(d,s),brute(d,s),JSON.stringify({d,s}))}});
