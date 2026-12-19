@@ -1,0 +1,6 @@
+BEGIN;
+create or replace function public.santa_board(t uuid, chosen int[] default '{}') returns jsonb language plpgsql security definer set search_path='' as $$ declare f uuid:=santa.family_for(t); e uuid; q int; r jsonb; begin
+if f is null then raise exception 'Session expired'; end if; select event_id into e from santa.families where id=f; select count(*) into q from santa.children where family_id=f;
+select coalesce(jsonb_agg(jsonb_build_object('number',c.number,'name',c.name,'age',c.age,'gender',c.gender,'family',fam.label) order by c.number),'[]') into r from santa.children c join santa.families fam on fam.id=c.family_id where c.recipient_family=f and fam.event_id=e;
+return jsonb_build_object('budget',(select budget from santa.events where id=e),'quota',q,'results',r,'status',(select status from santa.events where id=e),'numbers',(select coalesce(jsonb_agg(jsonb_build_object('number',c.number,'available',c.recipient_family is null and c.family_id<>f and (c.number=any(chosen) or (cardinality(chosen)<q and santa.feasible(e,f,array_append(chosen,c.number))))) order by c.number),'[]') from santa.children c join santa.families a on a.id=c.family_id where a.event_id=e and c.number is not null)); end $$;
+COMMIT;
